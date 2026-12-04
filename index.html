@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanish women's football clubs 2026/27 — interactive map</title>
+<meta name="description" content="Every club in the three national divisions of Spanish women's football, 2026/27, on a filterable map.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root {
+    --bg: #0e1117; --panel: #151a23; --panel2: #1c2330; --line: #2a3344;
+    --text: #e6e9ef; --muted: #8f9bb0;
+    --t1: #f43f7f; --t2: #38bdf8; --t3: #a78bfa; --gold: #ffd24a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+  }
+  #sidebar {
+    width: 340px; flex: 0 0 340px; height: 100%; overflow-y: auto;
+    background: var(--panel); border-right: 1px solid var(--line);
+  }
+  #map { flex: 1 1 auto; height: 100%; min-width: 0; background: #0b0d12; }
+  @media (max-width: 760px) {
+    body { flex-direction: column; }
+    #sidebar { width: 100%; flex: 0 0 auto; height: auto; max-height: 46vh; border-right: 0; border-bottom: 1px solid var(--line); }
+    #map { flex: 1 1 auto; height: auto; min-height: 54vh; }
+  }
+
+  header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 17px; margin: 0 0 2px; letter-spacing: .2px; }
+  header p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  #total { color: var(--text); font-weight: 600; }
+
+  section { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+
+  #search {
+    width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); font: inherit;
+  }
+  #search:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--t2); outline-offset: 1px; }
+
+  .opt { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+  .opt .lbl { flex: 1; }
+  .count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  input[type=checkbox] { accent-color: var(--t2); width: 15px; height: 15px; margin: 0; flex: none; cursor: pointer; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,.55); }
+  .dot.t1 { background: var(--t1); } .dot.t2 { background: var(--t2); } .dot.t3 { background: var(--t3); }
+  .dot.gold { background: transparent; border: 3px solid var(--gold); }
+
+  .btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button.act {
+    font: inherit; font-size: 12.5px; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer;
+  }
+  button.act:hover { border-color: var(--muted); }
+  button.act.gold { border-color: var(--gold); color: var(--gold); }
+
+  #list { padding: 0 0 20px; border-bottom: 0; }
+  #list > h2 { padding: 12px 16px 0; }
+  .tier-head {
+    position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;
+    padding: 8px 16px; background: var(--panel2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-weight: 600; cursor: pointer;
+  }
+  .tier-head .lbl { flex: 1; }
+  .grp-head { padding: 8px 16px 3px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .9px; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 3px 16px; cursor: pointer; }
+  .row:hover { background: var(--panel2); }
+  .row.off .name, .row.off .badge { opacity: .4; }
+  .row .name {
+    flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 2px 0; color: inherit;
+    font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .badge { font-size: 10.5px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; flex: none; }
+  .badge.ind { border-color: var(--gold); color: var(--gold); }
+  .badge.res { font-style: italic; }
+  [hidden] { display: none !important; }
+  #empty { padding: 12px 16px; color: var(--muted); }
+
+  #fatal { margin: auto; max-width: 460px; padding: 24px; text-align: center; }
+  #fatal b { color: var(--gold); }
+
+  /* Leaflet, dark */
+  .leaflet-container { font: inherit; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); box-shadow: 0 4px 18px rgba(0,0,0,.6); }
+  .leaflet-popup-content { margin: 12px 14px; min-width: 190px; }
+  .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+  .pop h3 { margin: 0 0 6px; font-size: 15px; }
+  .pop dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+  .pop dt { color: var(--muted); } .pop dd { margin: 0; }
+  .pop .approx { color: var(--gold); }
+  .pop .note { margin: 8px 0 0; padding-top: 7px; border-top: 1px solid var(--line); font-style: italic; }
+  .leaflet-bar a, .leaflet-bar a:hover { background: var(--panel); color: var(--text); border-bottom-color: var(--line); }
+  .leaflet-control-attribution { background: rgba(14,17,23,.8) !important; color: var(--muted); }
+  .leaflet-control-attribution a { color: #b8c2d4; }
+  .panel-ctl { background: rgba(21,26,35,.92); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--text); }
+  .presets { display: flex; flex-wrap: wrap; gap: 5px; max-width: 330px; justify-content: flex-end; padding: 6px; }
+  .presets button { font: inherit; font-size: 12px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; cursor: pointer; }
+  .presets button:hover { border-color: var(--muted); }
+  .legend { font-size: 12px; }
+  .legend div { display: flex; align-items: center; gap: 7px; padding: 1.5px 0; }
+  .legend .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 5px; }
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <header>
+    <h1>Spanish women's football clubs</h1>
+    <p>2026/27 season · three national divisions · showing <span id="total"></span> clubs</p>
+  </header>
+
+  <section>
+    <input id="search" type="search" placeholder="Search club or city…" aria-label="Search club name or city" autocomplete="off">
+  </section>
+
+  <section>
+    <h2>Division</h2>
+    <div id="f-tier"></div>
+  </section>
+
+  <section>
+    <h2>Ownership</h2>
+    <div id="f-own"></div>
+    <div class="btns">
+      <button class="act gold" id="btn-ind" type="button">Independents only</button>
+      <button class="act" id="btn-reset" type="button">Reset all filters</button>
+    </div>
+  </section>
+
+  <section id="list">
+    <h2>Clubs</h2>
+    <div id="clubs"></div>
+    <div id="empty" hidden>No clubs match the search.</div>
+  </section>
+</aside>
+
+<div id="map"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="clubs.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // If either script failed to load, say so instead of showing an empty map.
+  if (typeof CLUBS === 'undefined' || typeof L === 'undefined') {
+    var what = typeof CLUBS === 'undefined' ? 'clubs.js (the club data)' : 'Leaflet (the map library)';
+    document.body.innerHTML = '<div id="fatal"><p><b>Could not load ' + what + '.</b></p>' +
+      '<p>Check that the file is being served next to index.html and reload.</p></div>';
+    return;
+  }
+
+  /* ---------- presentation config (data lives in clubs.js) ---------- */
+  var TIERS = {
+    1: { name: 'Liga F',             color: '#f43f7f', radius: 9 },
+    2: { name: 'Primera Federación', color: '#38bdf8', radius: 7 },
+    3: { name: 'Segunda Federación', color: '#a78bfa', radius: 5.5 }
+  };
+  var OWN = {
+    ind:  { name: 'Independent women\'s club', short: 'independent' },
+    mens: { name: 'Women\'s team of a men\'s club', short: 'men\'s club' },
+    res:  { name: 'Reserve team (cannot be promoted)', short: 'reserve' }
+  };
+  var GOLD = '#ffd24a';
+  var PRESETS = [
+    ['All Spain', null],
+    ['Peninsula', [[35.9, -9.6], [43.9, 4.4]]],
+    ['Canaries',  [[27.5, -18.3], [29.5, -13.3]]],
+    ['Madrid',    [[40.22, -4.0], [40.58, -3.28]]],
+    ['North',     [[41.9, -9.4], [43.8, -1.2]]],
+    ['Catalonia', [[40.5, 0.1], [42.9, 3.4]]],
+    ['Andalusia', [[36.0, -7.6], [38.8, -1.6]]]
+  ];
+
+  /* ---------- helpers ---------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  function divisionLabel(c) {
+    return TIERS[c.t].name + (c.t === 3 && c.grp ? ' · Group ' + c.grp : '');
+  }
+
+  /* ---------- state ---------- */
+  var state = {
+    tier: { 1: true, 2: true, 3: true },
+    own: { ind: true, mens: true, res: true },
+    club: CLUBS.map(function () { return true; }),
+    q: ''
+  };
+  var hay = CLUBS.map(function (c) { return norm(c.n + ' ' + c.c); });
+  var visible = CLUBS.map(function () { return true; });
+
+  /* ---------- map ---------- */
+  var map = L.map('map', { zoomSnap: 0.25, worldCopyJump: true });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd', maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
+      '&copy; <a href="https://carto.com/attributions">CARTO</a> · Club data: RFEF 2026/27 calendars &amp; Liga F'
+  }).addTo(map);
+
+  // Bounds computed from the data, so the Canaries are always inside the default view.
+  var allBounds = L.latLngBounds(CLUBS.map(function (c) { return [c.lat, c.lon]; })).pad(0.06);
+  function fit(b) { map.fitBounds(b || allBounds, { padding: [10, 10] }); }
+  fit();
+
+  function popupHtml(c) {
+    var rows = '<dt>Division</dt><dd>' + esc(divisionLabel(c)) + '</dd>' +
+      '<dt>Ownership</dt><dd>' + esc(OWN[c.own].name) + '</dd>' +
+      '<dt>City</dt><dd>' + esc(c.c) +
+        (c.approx ? ' <span class="approx" title="Pin is placed on the city, not the exact ground">(approx.)</span>' : '') + '</dd>';
+    if (c.s) rows += '<dt>Stadium</dt><dd>' + esc(c.s) + '</dd>';
+    if (c.cap) rows += '<dt>Capacity</dt><dd>' + esc(c.cap) + '</dd>';
+    return '<div class="pop"><h3>' + esc(c.n) + '</h3><dl>' + rows + '</dl>' +
+      (c.note ? '<p class="note">' + esc(c.note) + '</p>' : '') + '</div>';
+  }
+
+  var markers = CLUBS.map(function (c) {
+    var t = TIERS[c.t], ind = c.own === 'ind';
+    return L.circleMarker([c.lat, c.lon], {
+      radius: t.radius,
+      fillColor: t.color, fillOpacity: 0.9,
+      color: ind ? GOLD : 'rgba(255,255,255,.6)',
+      weight: ind ? 3 : 1
+    }).bindPopup(popupHtml(c)).bindTooltip(c.n, { direction: 'top', offset: [0, -6] });
+  });
+  // Paint order: big tier-1 markers first, smaller ones on top, so nothing is hidden.
+  var paintOrder = CLUBS.map(function (_, i) { return i; }).sort(function (a, b) { return CLUBS[a].t - CLUBS[b].t; });
+
+  function focusClub(i) {
+    var c = CLUBS[i], ll = [c.lat, c.lon];
+    map.setView(ll, Math.max(map.getZoom(), 12), { animate: true });
+    if (map.hasLayer(markers[i])) markers[i].openPopup();
+    else L.popup().setLatLng(ll).setContent(popupHtml(c)).openOn(map); // filtered out: still show its details
+    if (window.matchMedia('(max-width: 760px)').matches) document.getElementById('map').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /* ---------- map controls: zoom presets + legend ---------- */
+  var presetCtl = L.control({ position: 'topright' });
+  presetCtl.onAdd = function () {
+    var d = el('div', 'presets');
+    PRESETS.forEach(function (p) {
+      var b = el('button', '', esc(p[0]));
+      b.type = 'button';
+      b.addEventListener('click', function () { fit(p[1]); });
+      d.appendChild(b);
+    });
+    L.DomEvent.disableClickPropagation(d);
+    return d;
+  };
+  presetCtl.addTo(map);
+
+  var legendCtl = L.control({ position: 'bottomright' });
+  legendCtl.onAdd = function () {
+    var d = el('div', 'panel-ctl legend');
+    d.innerHTML =
+      '<div><span class="dot t1" style="width:14px;height:14px"></span>Liga F (tier 1)</div>' +
+      '<div><span class="dot t2"></span>Primera Federación (tier 2)</div>' +
+      '<div><span class="dot t3" style="width:10px;height:10px"></span>Segunda Federación (tier 3)</div>' +
+      '<div class="sep"><span class="dot gold"></span>Gold ring = independent club</div>';
+    L.DomEvent.disableClickPropagation(d);
+    return d;
+  };
+  legendCtl.addTo(map);
+
+  /* ---------- sidebar: filters ---------- */
+  var countEls = { tier: {}, own: {}, head: {} }, filterBoxes = { tier: {}, own: {} };
+
+  function addFilter(host, kind, key, labelHtml) {
+    var lab = el('label', 'opt');
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.addEventListener('change', function () { state[kind][key] = cb.checked; render(); });
+    var cnt = el('span', 'count');
+    lab.appendChild(cb);
+    lab.appendChild(el('span', 'lbl', labelHtml));
+    lab.appendChild(cnt);
+    host.appendChild(lab);
+    filterBoxes[kind][key] = cb; countEls[kind][key] = cnt;
+  }
+  [1, 2, 3].forEach(function (t) {
+    addFilter(document.getElementById('f-tier'), 'tier', t,
+      '<span class="dot t' + t + '" style="display:inline-block;vertical-align:-1px;margin-right:6px"></span>' + esc(TIERS[t].name));
+  });
+  ['ind', 'mens', 'res'].forEach(function (o) {
+    addFilter(document.getElementById('f-own'), 'own', o, esc(OWN[o].name));
+  });
+
+  /* ---------- sidebar: club list ---------- */
+  var clubsHost = document.getElementById('clubs');
+  var rows = [], clubBoxes = [], tierBoxes = {}, tierBlocks = {}, grpBlocks = [];
+
+  [1, 2, 3].forEach(function (t) {
+    var block = el('div');
+    var head = el('label', 'tier-head');
+    var hcb = el('input'); hcb.type = 'checkbox'; hcb.checked = true;
+    hcb.setAttribute('aria-label', 'Toggle all ' + TIERS[t].name + ' clubs');
+    hcb.addEventListener('change', function () {
+      CLUBS.forEach(function (c, i) { if (c.t === t) state.club[i] = hcb.checked; });
+      render();
+    });
+    var hcnt = el('span', 'count');
+    head.appendChild(hcb);
+    head.appendChild(el('span', 'dot t' + t));
+    head.appendChild(el('span', 'lbl', esc(TIERS[t].name)));
+    head.appendChild(hcnt);
+    block.appendChild(head);
+    tierBoxes[t] = hcb; countEls.head[t] = hcnt; tierBlocks[t] = block;
+
+    var groups = t === 3 ? [1, 2, 3] : [null];
+    groups.forEach(function (g) {
+      var gb = el('div'), members = [];
+      if (g) gb.appendChild(el('div', 'grp-head', 'Group ' + g));
+      CLUBS.forEach(function (c, i) {
+        if (c.t !== t || (g && c.grp !== g)) return;
+        members.push(i);
+        var row = el('div', 'row');
+        var cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
+        cb.setAttribute('aria-label', 'Show ' + c.n);
+        cb.addEventListener('click', function (e) { e.stopPropagation(); });
+        cb.addEventListener('change', function () { state.club[i] = cb.checked; render(); });
+        var name = el('button', 'name', esc(c.n));
+        name.type = 'button'; name.title = c.n + ' — ' + c.c;
+        var badge = el('span', 'badge ' + c.own, esc(OWN[c.own].short));
+        row.appendChild(cb); row.appendChild(name); row.appendChild(badge);
+        row.addEventListener('click', function () { focusClub(i); });
+        gb.appendChild(row);
+        rows[i] = row; clubBoxes[i] = cb;
+      });
+      grpBlocks.push({ el: gb, members: members });
+      block.appendChild(gb);
+    });
+    clubsHost.appendChild(block);
+  });
+
+  /* ---------- render: one pass applies every filter ---------- */
+  function render() {
+    var q = norm(state.q);
+    var vis = { tier: { 1: 0, 2: 0, 3: 0 }, own: { ind: 0, mens: 0, res: 0 } };
+    var tot = { tier: { 1: 0, 2: 0, 3: 0 }, own: { ind: 0, mens: 0, res: 0 } };
+    var ticked = { 1: 0, 2: 0, 3: 0 }, matched = [], nVisible = 0;
+
+    CLUBS.forEach(function (c, i) {
+      var m = !q || hay[i].indexOf(q) !== -1;
+      var v = state.tier[c.t] && state.own[c.own] && state.club[i] && m;
+      visible[i] = v; matched[i] = m;
+      tot.tier[c.t]++; tot.own[c.own]++;
+      if (state.club[i]) ticked[c.t]++;
+      if (v) { vis.tier[c.t]++; vis.own[c.own]++; nVisible++; }
+      clubBoxes[i].checked = state.club[i];
+      rows[i].hidden = !m;
+      rows[i].classList.toggle('off', !v);
+      if (v && !map.hasLayer(markers[i])) markers[i].addTo(map);
+      if (!v && map.hasLayer(markers[i])) map.removeLayer(markers[i]);
+    });
+    paintOrder.forEach(function (i) { if (visible[i]) markers[i].bringToFront(); });
+
+    [1, 2, 3].forEach(function (t) {
+      filterBoxes.tier[t].checked = state.tier[t];
+      countEls.tier[t].textContent = vis.tier[t] + '/' + tot.tier[t];
+      countEls.head[t].textContent = vis.tier[t] + '/' + tot.tier[t];
+      tierBoxes[t].checked = ticked[t] === tot.tier[t];
+      tierBoxes[t].indeterminate = ticked[t] > 0 && ticked[t] < tot.tier[t];
+    });
+    ['ind', 'mens', 'res'].forEach(function (o) {
+      filterBoxes.own[o].checked = state.own[o];
+      countEls.own[o].textContent = vis.own[o] + '/' + tot.own[o];
+    });
+    var anyMatch = false;
+    grpBlocks.forEach(function (g) {
+      g.el.hidden = !g.members.some(function (i) { return matched[i]; });
+    });
+    [1, 2, 3].forEach(function (t) {
+      var has = CLUBS.some(function (c, i) { return c.t === t && matched[i]; });
+      tierBlocks[t].hidden = !has;
+      anyMatch = anyMatch || has;
+    });
+    document.getElementById('empty').hidden = anyMatch;
+    document.getElementById('total').textContent = nVisible + '/' + CLUBS.length;
+  }
+
+  /* ---------- wiring ---------- */
+  var search = document.getElementById('search');
+  search.addEventListener('input', function () { state.q = search.value; render(); });
+
+  document.getElementById('btn-ind').addEventListener('click', function () {
+    state.own = { ind: true, mens: false, res: false };
+    render();
+  });
+  document.getElementById('btn-reset').addEventListener('click', function () {
+    state.tier = { 1: true, 2: true, 3: true };
+    state.own = { ind: true, mens: true, res: true };
+    state.club = CLUBS.map(function () { return true; });
+    state.q = ''; search.value = '';
+    map.closePopup();
+    render();
+    fit();
+  });
+
+  window.addEventListener('resize', function () { map.invalidateSize(); });
+  render();
+})();
+</script>
+</body>
+</html>
