@@ -5,7 +5,8 @@ women's football for the 2026/27 season: 72 clubs — 16 in Liga F, 14 in Primer
 Federación and 42 in Segunda Federación (three groups of 14).
 
 Plain HTML, CSS and JavaScript. No build step, no framework. [Leaflet 1.9.4](https://leafletjs.com/)
-is loaded from cdnjs; the basemap is CARTO's dark style on OpenStreetMap data.
+is loaded from cdnjs; the basemap is standard OpenStreetMap tiles, darkened with a
+CSS filter. No API key is needed. (CARTO's dark basemap now requires a key, so it is not used.)
 
 ## Files
 
@@ -30,8 +31,9 @@ open `index.html` in a browser (or `python3 -m http.server` and visit `localhost
 - **Live counts** (`visible/total`) beside every filter and division header.
 - **Club list** grouped by division, with Segunda Federación split into Groups
   1–3. Clicking a row zooms to the club and opens its popup.
-- **Markers** coloured by division and larger for higher tiers; independent
-  clubs have a gold ring.
+- **Club badges** on the map: the club's crest if a `logo` is set, otherwise its
+  initials. Ring colour = division, larger badges = higher tier, gold halo =
+  independent club.
 - **Zoom presets**: All Spain, Peninsula, Canaries, Madrid, North, Catalonia,
   Andalusia. The default view is fitted to the bounds of the data, so the
   Canary Islands are always included.
@@ -55,6 +57,7 @@ One object per club:
 | `lat`, `lon` | number | yes | Home ground, decimal degrees |
 | `approx` | `true` | no | Pin is on the city, not the exact ground |
 | `note` | string | no | One-line annotation shown in the popup |
+| `logo` | string | no | Image URL or relative path (e.g. `"logos/celta.png"`) for the club's crest |
 
 Ownership values:
 
@@ -72,6 +75,10 @@ Edit `clubs.js` only — the UI reads everything from `CLUBS` and needs no chang
   (and `grp` for tier 3). Counts, list and markers update automatically.
 - **Reclassify ownership**: change the club's `own` value. This is the single
   place the classification lives.
+- **Add a crest**: set `logo` on the club's record. Use an image you have the
+  right to use: most club crests are copyrighted trademarks. Two clubs currently
+  use freely licensed crests from Wikimedia Commons (Celta de Vigo, CD Tenerife B);
+  the rest fall back to initials. If an image fails to load, the initials show instead.
 - **Fix a location**: update `lat`/`lon` and remove `approx:true` once the pin
   is on the actual ground.
 
@@ -92,5 +99,5 @@ Display names and colours for tiers and ownership types are in the `TIERS` and
 ## Sources
 
 Club list compiled from the RFEF 2026/27 competition calendars and the Liga F
-season record. Map tiles © [CARTO](https://carto.com/attributions), map data ©
-[OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+season record. Map tiles and data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors. Crests for Celta de Vigo and CD Tenerife from Wikimedia Commons.

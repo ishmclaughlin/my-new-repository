@@ -103,6 +103,21 @@
   .presets button { font: inherit; font-size: 12px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; cursor: pointer; }
   .presets button:hover { border-color: var(--muted); }
   .legend { font-size: 12px; }
+  /* darken the standard OSM tiles */
+  .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55); }
+  /* club badges: crest if supplied, else initials; ring = division colour, outer gold halo = independent */
+  .mk {
+    box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--c); background: #10141c;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.7); font-weight: 700; letter-spacing: -.3px; line-height: 1; cursor: pointer;
+  }
+  .mk.ind { box-shadow: 0 0 0 2.5px var(--gold), 0 1px 5px rgba(0,0,0,.7); }
+  .mk.has-img { background: #f4f5f7; }
+  .mk img { width: 82%; height: 82%; object-fit: contain; }
+  .mk.has-img .mk-txt { display: none; }
+  .mk.has-img.noimg { background: #10141c; } .mk.noimg img { display: none; } .mk.noimg .mk-txt { display: inline; }
+  .mk-txt sub { font-size: .7em; vertical-align: baseline; opacity: .8; margin-left: 1px; }
+  .pop-logo { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 8px; background: #f4f5f7; border-radius: 50%; padding: 2px; }
   .legend div { display: flex; align-items: center; gap: 7px; padding: 1.5px 0; }
   .legend .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 5px; }
 </style>
@@ -158,9 +173,9 @@
 
   /* ---------- presentation config (data lives in clubs.js) ---------- */
   var TIERS = {
-    1: { name: 'Liga F',             color: '#f43f7f', radius: 9 },
-    2: { name: 'Primera Federación', color: '#38bdf8', radius: 7 },
-    3: { name: 'Segunda Federación', color: '#a78bfa', radius: 5.5 }
+    1: { name: 'Liga F',             color: '#f43f7f', badge: 30 },
+    2: { name: 'Primera Federación', color: '#38bdf8', badge: 25 },
+    3: { name: 'Segunda Federación', color: '#a78bfa', badge: 21 }
   };
   var OWN = {
     ind:  { name: 'Independent women\'s club', short: 'independent' },
@@ -207,10 +222,12 @@
 
   /* ---------- map ---------- */
   var map = L.map('map', { zoomSnap: 0.25, worldCopyJump: true });
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
-      '&copy; <a href="https://carto.com/attributions">CARTO</a> · Club data: RFEF 2026/27 calendars &amp; Liga F'
+  // Standard OpenStreetMap tiles (no API key), darkened with a CSS filter on the tile pane.
+  // CARTO's dark basemap now requires an API key, so it is no longer used.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, className: 'dark-tiles',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' +
+      ' · Club data: RFEF 2026/27 calendars &amp; Liga F'
   }).addTo(map);
 
   // Bounds computed from the data, so the Canaries are always inside the default view.
@@ -225,21 +242,36 @@
         (c.approx ? ' <span class="approx" title="Pin is placed on the city, not the exact ground">(approx.)</span>' : '') + '</dd>';
     if (c.s) rows += '<dt>Stadium</dt><dd>' + esc(c.s) + '</dd>';
     if (c.cap) rows += '<dt>Capacity</dt><dd>' + esc(c.cap) + '</dd>';
-    return '<div class="pop"><h3>' + esc(c.n) + '</h3><dl>' + rows + '</dl>' +
+    var logo = c.logo ? '<img class="pop-logo" src="' + esc(c.logo) + '" alt="" onerror="this.remove()">' : '';
+    return '<div class="pop"><h3>' + logo + esc(c.n) + '</h3><dl>' + rows + '</dl>' +
       (c.note ? '<p class="note">' + esc(c.note) + '</p>' : '') + '</div>';
   }
 
+  // Initials shown on a badge when a club has no logo, e.g. "Real Racing Club de Santander" -> "RRS".
+  var STOP = /^(fc|cf|cd|sd|ud|rc|ce|se|ad|cdb|ff|em|cp|club|de|del|la|el|y|i|fundación|fundacion|femenino|féminas|women|b|c)$/i;
+  function initials(name) {
+    var words = name.replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+    var core = words.filter(function (w) { return !STOP.test(w); });
+    if (!core.length) core = words;
+    var txt = core.length === 1 ? core[0].slice(0, 3) : core.slice(0, 3).map(function (w) { return w[0]; }).join('');
+    var m = name.match(/\s([BC])$/);
+    return txt.toUpperCase() + (m ? '<sub>' + m[1] + '</sub>' : '');
+  }
+
   var markers = CLUBS.map(function (c) {
-    var t = TIERS[c.t], ind = c.own === 'ind';
-    return L.circleMarker([c.lat, c.lon], {
-      radius: t.radius,
-      fillColor: t.color, fillOpacity: 0.9,
-      color: ind ? GOLD : 'rgba(255,255,255,.6)',
-      weight: ind ? 3 : 1
-    }).bindPopup(popupHtml(c)).bindTooltip(c.n, { direction: 'top', offset: [0, -6] });
+    var t = TIERS[c.t], size = t.badge;
+    var inner = '<span class="mk-txt" style="color:' + t.color + '">' + initials(c.n) + '</span>';
+    if (c.logo) inner = '<img src="' + esc(c.logo) + '" alt="" onerror="this.parentNode.classList.add(\'noimg\')">' + inner;
+    var icon = L.divIcon({
+      className: '',
+      html: '<div class="mk' + (c.logo ? ' has-img' : '') + (c.own === 'ind' ? ' ind' : '') +
+        '" style="--c:' + t.color + ';width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.36) + 'px">' + inner + '</div>',
+      iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2]
+    });
+    // Lower tiers sit on top: they are smaller, so the bigger badges underneath stay visible.
+    return L.marker([c.lat, c.lon], { icon: icon, zIndexOffset: c.t * 1000, riseOnHover: true, keyboard: true, title: c.n })
+      .bindPopup(popupHtml(c));
   });
-  // Paint order: big tier-1 markers first, smaller ones on top, so nothing is hidden.
-  var paintOrder = CLUBS.map(function (_, i) { return i; }).sort(function (a, b) { return CLUBS[a].t - CLUBS[b].t; });
 
   function focusClub(i) {
     var c = CLUBS[i], ll = [c.lat, c.lon];
@@ -366,7 +398,6 @@
       if (v && !map.hasLayer(markers[i])) markers[i].addTo(map);
       if (!v && map.hasLayer(markers[i])) map.removeLayer(markers[i]);
     });
-    paintOrder.forEach(function (i) { if (visible[i]) markers[i].bringToFront(); });
 
     [1, 2, 3].forEach(function (t) {
       filterBoxes.tier[t].checked = state.tier[t];
