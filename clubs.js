@@ -29,7 +29,7 @@ const CLUBS = [
 {t:2,n:"Sport Extremadura CD",c:"Badajoz",s:"El Vivero",own:"ind",lat:38.8830,lon:-6.9700,note:"Promoted from Segunda Federación; crowds above 1,000"},
 {t:2,n:"Athletic Club B",c:"Lezama (Bizkaia)",s:"Lezama Facilities",own:"res",lat:43.2850,lon:-2.8580,note:"Promoted as Segunda Federación Group 1 champions"},
 {t:2,n:"CD Alba Fundación",c:"Albacete",s:"Ciudad Deportiva Andrés Iniesta",own:"ind",lat:38.9950,lon:-1.8600},
-{t:2,n:"Fundación Canaria CD Tenerife B",c:"San Cristóbal de La Laguna",s:"Ciudad Deportiva Javier Pérez",own:"res",lat:28.4830,lon:-16.3150,logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Escucdt.png/120px-Escucdt.png"},
+{t:2,n:"Fundación Canaria CD Tenerife B",c:"San Cristóbal de La Laguna",s:"Ciudad Deportiva Javier Pérez",own:"res",lat:28.4830,lon:-16.3150,logo:"logos/cd-tenerife.png"},
 {t:2,n:"Real Sociedad B",c:"Zubieta (San Sebastián)",s:"Instalaciones de Zubieta",own:"res",lat:43.2570,lon:-2.0390},
 {t:2,n:"Real Madrid B",c:"Valdebebas (Madrid)",s:"Ciudad Real Madrid",own:"res",lat:40.5010,lon:-3.6080},
 
@@ -40,7 +40,7 @@ const CLUBS = [
 {t:3,grp:1,n:"CD FF Osasuna B",c:"Tajonar (Pamplona)",own:"res",lat:42.7660,lon:-1.6150},
 {t:3,grp:1,n:"Fundación Rayo Vallecano",c:"Madrid",own:"mens",lat:40.3920,lon:-3.6580,approx:true},
 {t:3,grp:1,n:"Madrid CFF B",c:"Madrid",own:"res",lat:40.4100,lon:-3.6900,approx:true},
-{t:3,grp:1,n:"RC Celta de Vigo",c:"Vigo (Pontevedra)",own:"mens",lat:42.2440,lon:-8.6700,approx:true,logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Escudo_RC_Celta_de_Vigo.svg/120px-Escudo_RC_Celta_de_Vigo.svg.png"},
+{t:3,grp:1,n:"RC Celta de Vigo",c:"Vigo (Pontevedra)",own:"mens",lat:42.2440,lon:-8.6700,approx:true,logo:"logos/celta-de-vigo.png"},
 {t:3,grp:1,n:"RC Deportivo de A Coruña B",c:"Abegondo (A Coruña)",own:"res",lat:43.2250,lon:-8.3100},
 {t:3,grp:1,n:"Real Avilés Industrial",c:"Avilés (Asturias)",own:"mens",lat:43.5540,lon:-5.9240,approx:true},
 {t:3,grp:1,n:"Real Oviedo",c:"Oviedo (Asturias)",own:"mens",lat:43.3600,lon:-5.8660,approx:true,note:"Relegated from Primera Federación"},

@@ -16,8 +16,9 @@ CSS filter. No API key is needed. (CARTO's dark basemap now requires a key, so i
 | `clubs.js` | The dataset, a global `const CLUBS = [...]` loaded with a plain `<script>` tag |
 | `README.md` | This file |
 | `.nojekyll` | Empty; tells GitHub Pages not to run Jekyll |
+| `logos/` | Optional crest images referenced by the `logo` field |
 
-To deploy anywhere, copy these four files to a static host. To run locally,
+To deploy anywhere, copy these files (and `logos/`) to a static host. To run locally,
 open `index.html` in a browser (or `python3 -m http.server` and visit `localhost:8000`).
 
 ## What it does
@@ -77,7 +78,7 @@ Edit `clubs.js` only — the UI reads everything from `CLUBS` and needs no chang
   place the classification lives.
 - **Add a crest**: set `logo` on the club's record. Use an image you have the
   right to use: most club crests are copyrighted trademarks. Two clubs currently
-  use freely licensed crests from Wikimedia Commons (Celta de Vigo, CD Tenerife B);
+  use freely licensed crests from Wikimedia Commons, stored in `logos/` (Celta de Vigo, CD Tenerife B);
   the rest fall back to initials. If an image fails to load, the initials show instead.
 - **Fix a location**: update `lat`/`lon` and remove `approx:true` once the pin
   is on the actual ground.
@@ -100,4 +101,9 @@ Display names and colours for tiers and ownership types are in the `TIERS` and
 
 Club list compiled from the RFEF 2026/27 competition calendars and the Liga F
 season record. Map tiles and data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
-contributors. Crests for Celta de Vigo and CD Tenerife from Wikimedia Commons.
+contributors.
+
+Crests in `logos/`, from Wikimedia Commons under
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), resized to 120 px:
+- `celta-de-vigo.png` — [File:Escudo RC Celta de Vigo.svg](https://commons.wikimedia.org/wiki/File:Escudo_RC_Celta_de_Vigo.svg)
+- `cd-tenerife.png` — [File:Escucdt.png](https://commons.wikimedia.org/wiki/File:Escucdt.png) (by Commons user Cd tenerife)
